@@ -15,13 +15,19 @@ function doPost(e) {
 
     const drink =
       data.drinkOrder === "yes" ? `O (${data.drinkTime})` : "X";
-    const title = `[문의] ${data.name} · ${data.guests}명 · 음료 ${drink}`;
+    const title = `[문의] ${data.name} · ${data.space || "스튜디오"} · ${data.guests}명 · 음료 ${drink}`;
     const body = [
       `이름: ${data.name}`,
       `연락처: ${data.contact}`,
       `희망 날짜: ${data.date}`,
+      `이용 시간: ${data.time || "(미정)"}`,
       `인원: ${data.guests}명`,
+      `이용 공간: ${data.space || "스튜디오"}`,
+      `추가 옵션: ${data.options || "없음"}`,
       `음료 주문: ${drink}`,
+      "",
+      "예상 견적:",
+      data.estimate || "(이용 시간 미선택)",
       "",
       "촬영 정보:",
       data.message || "(없음)",
@@ -35,17 +41,31 @@ function doPost(e) {
       replyTo: email,
     });
 
+    // Block out the booked hours; fall back to an all-day event for
+    // inquiries sent before the time fields existed.
     const [y, m, d] = data.date.split("-").map(Number);
-    CalendarApp.getDefaultCalendar().createAllDayEvent(
-      title,
-      new Date(y, m - 1, d),
-      { description: body },
-    );
+    const calendar = CalendarApp.getDefaultCalendar();
+    const start = toDate(y, m, d, data.startTime);
+    const end = toDate(y, m, d, data.endTime);
+    if (start && end && end > start) {
+      calendar.createEvent(title, start, end, { description: body });
+    } else {
+      calendar.createAllDayEvent(title, new Date(y, m - 1, d), {
+        description: body,
+      });
+    }
 
     return json({ ok: true });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
+}
+
+// "HH:MM" on the given day; "24:00" rolls over to midnight.
+function toDate(y, m, d, time) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(time || "");
+  if (!match) return null;
+  return new Date(y, m - 1, d, Number(match[1]), Number(match[2]));
 }
 
 function json(obj) {

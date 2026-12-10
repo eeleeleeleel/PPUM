@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Image from "next/image";
 import SubpageHeader from "@/components/SubpageHeader";
+import {
+  DEPOSIT,
+  EXTRA_GUEST_PER_HOUR,
+  MIN_HOURS,
+  options,
+  plans,
+  refunds,
+  won,
+} from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "Guidelines — temps. studio",
@@ -18,9 +27,106 @@ type Group = {
   plain?: boolean;
   photos?: Photo[];
 };
-type Section = { id: string; title: string; groups: Group[] };
+// `body` replaces the groups for a section with its own layout (Booking).
+type Section = { id: string; title: string; groups: Group[]; body?: ReactNode };
 
-// Sections run in visit order. Add Parking / Check-in / How to use /
+// Booking. Prices come from lib/pricing.ts.
+const rates = plans.map((plan) => ({ name: plan.name, price: won(plan.price) }));
+
+const rowClass =
+  "flex items-baseline justify-between gap-6 border-b border-foreground/15 py-3.5";
+const priceClass =
+  "shrink-0 text-[15px] sm:text-base font-bold tabular-nums text-foreground";
+
+function BookingGroup({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex max-w-xl flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-[15px] sm:text-base font-bold text-foreground">
+          {title}
+        </h3>
+        {aside && (
+          <span className="text-[12px] sm:text-[13px] text-foreground/75">
+            {aside}
+          </span>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const booking = (
+  <div className="flex flex-col gap-12 break-keep text-[13px] sm:text-sm leading-relaxed text-foreground">
+    <BookingGroup title="이용 요금" aside="1시간 기준 · VAT 별도">
+      <ul className="border-t border-foreground">
+        {rates.map((rate) => (
+          <li key={rate.name} className={rowClass}>
+            <span className="text-[14px] sm:text-[15px]">{rate.name}</span>
+            <span className={priceClass}>{rate.price}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="mt-2 flex flex-col gap-1 text-foreground/75">
+        <li>최소 이용 시간은 {MIN_HOURS}시간입니다.</li>
+        <li>기준 인원 10인 (전체 대관 30인)</li>
+        <li>
+          인원 추가 시 1인당 1시간 기준 {won(EXTRA_GUEST_PER_HOUR)}이
+          추가됩니다.
+        </li>
+      </ul>
+    </BookingGroup>
+
+    <BookingGroup title="추가 옵션">
+      <ul className="border-t border-foreground">
+        {options.map((option) => (
+          <li key={option.name} className={rowClass}>
+            <span className="flex flex-col">
+              <span className="text-[14px] sm:text-[15px]">{option.name}</span>
+              {option.note && (
+                <span className="text-[12px] sm:text-[13px] text-foreground/75">
+                  {option.note}
+                </span>
+              )}
+            </span>
+            <span className={priceClass}>+ {won(option.price)}</span>
+          </li>
+        ))}
+      </ul>
+    </BookingGroup>
+
+    <BookingGroup title="예약금">
+      <p>
+        예약금 {won(DEPOSIT)} 입금 확인 후 예약이 확정됩니다.{" "}
+        <br className="sm:hidden" />
+        예약금은 촬영 후 최종 결제 금액에서 차감됩니다.
+      </p>
+    </BookingGroup>
+
+    <BookingGroup title="취소 및 환불" aside="촬영일 기준">
+      <ul className="border-t border-foreground">
+        {refunds.map((row) => (
+          <li key={row.when} className={rowClass}>
+            <span>{row.when}</span>
+            <span className="shrink-0 font-bold tabular-nums">
+              {row.refund}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </BookingGroup>
+  </div>
+);
+
+// Sections run in visit order, with booking info right after the notice. Add Parking / Check-in / How to use /
 // Check-out here as their content arrives; the side menu picks them up.
 const sections: Section[] = [
   {
@@ -86,6 +192,12 @@ const sections: Section[] = [
         ],
       },
     ],
+  },
+  {
+    id: "booking",
+    title: "Booking",
+    groups: [],
+    body: booking,
   },
   {
     id: "check-in",
@@ -247,7 +359,7 @@ export default function GuidelinesPage() {
 
         {/* Phones: the section menu becomes a sticky, swipeable bar. */}
         <nav className="sticky top-[7vh] z-20 -mx-6 mb-8 bg-background sm:top-[9vh] md:hidden">
-          <ul className="flex h-12 items-center justify-between gap-2 whitespace-nowrap px-6 text-[11px] font-bold uppercase tracking-[0.04em] min-[360px]:gap-3 min-[360px]:text-xs min-[360px]:tracking-[0.08em]">
+          <ul className="flex h-12 items-center justify-between gap-4 overflow-x-auto whitespace-nowrap px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden text-[11px] font-bold uppercase tracking-[0.04em] min-[360px]:gap-5 min-[360px]:text-xs min-[360px]:tracking-[0.08em]">
             {sections.map((section) => (
               <li key={section.id} className="shrink-0">
                 <a href={`#${section.id}`} className={navLinkClass}>
@@ -288,7 +400,9 @@ export default function GuidelinesPage() {
                   {section.title}
                 </h2>
 
-                {section.groups.length === 0 && (
+                {section.body}
+
+                {section.groups.length === 0 && !section.body && (
                   <p className="text-[13px] sm:text-sm text-foreground/50">
                     준비 중입니다.
                   </p>

@@ -1,4 +1,23 @@
-const REQUIRED = ["name", "contact", "date", "guests", "drinkOrder"] as const;
+import {
+  estimate,
+  estimateText,
+  isOptionAvailable,
+  options as optionList,
+  planFor,
+  spaceLabels,
+  type Option,
+  type Space,
+} from "@/lib/pricing";
+
+const REQUIRED = [
+  "name",
+  "contact",
+  "date",
+  "guests",
+  "startTime",
+  "endTime",
+  "drinkOrder",
+] as const;
 
 export async function POST(request: Request) {
   const scriptUrl = process.env.INQUIRY_SCRIPT_URL;
@@ -18,6 +37,31 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "missing fields" }, { status: 400 });
   }
 
+  // Recompute the estimate here so the email never trusts client totals.
+  const list = (value: unknown) =>
+    Array.isArray(value) ? value.map(String) : [];
+  const spaces = list(data.spaces).filter(
+    (s): s is Space => s in spaceLabels,
+  );
+  const options = list(data.options).filter(
+    (o): o is Option =>
+      optionList.some((option) => option.id === o) &&
+      isOptionAvailable(o as Option, spaces),
+  );
+  const startTime = String(data.startTime ?? "");
+  const endTime = String(data.endTime ?? "");
+  const quote = estimate({
+    spaces,
+    options,
+    guests: Number(data.guests) || 0,
+    startTime,
+    endTime,
+  });
+
+  if (!quote) {
+    return Response.json({ ok: false, error: "invalid time" }, { status: 400 });
+  }
+
   const res = await fetch(scriptUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -29,6 +73,15 @@ export async function POST(request: Request) {
       drinkOrder: String(data.drinkOrder),
       drinkTime: data.drinkOrder === "yes" ? String(data.drinkTime) : "",
       message: String(data.message ?? ""),
+      time: `${startTime} – ${endTime}`,
+      startTime,
+      endTime,
+      space: planFor(spaces).name,
+      options: optionList
+        .filter((option) => options.includes(option.id))
+        .map((option) => option.name)
+        .join(", "),
+      estimate: estimateText(quote),
       secret,
     }),
   });
