@@ -16,12 +16,15 @@ import {
   type Space,
 } from "@/lib/pricing";
 
+// Typed fields stay at 16px on phones: iOS zooms the page in on anything smaller.
 const fieldClass =
-  "border-b border-foreground/30 bg-transparent py-2 text-base text-foreground placeholder:text-foreground/40 outline-none focus:border-foreground";
+  "border-b border-foreground/30 bg-transparent py-2 text-base sm:text-[15px] text-foreground placeholder:text-foreground/40 outline-none focus:border-foreground";
 const labelClass =
-  "text-[13px] sm:text-[15px] font-medium tracking-wide text-foreground";
+  "text-[17px] sm:text-lg font-bold leading-snug text-foreground";
+const labelHintClass =
+  "text-[13px] sm:text-sm font-normal text-foreground/75";
 const optionClass =
-  "flex items-center gap-2 text-base text-foreground cursor-pointer";
+  "flex items-center gap-2 text-sm sm:text-[15px] text-foreground cursor-pointer";
 const errorFieldClass = "border-red-600 focus:border-red-600";
 
 const REQUIRED_FIELDS = [
@@ -61,7 +64,7 @@ function EstimateBox({ input }: { input: EstimateInput }) {
       aria-live="polite"
       className="mt-2 border-y border-foreground py-5"
     >
-      <h2 className={`${labelClass} mb-4 font-bold`}>예상 견적</h2>
+      <h2 className={`${labelClass} mb-4`}>예상 견적</h2>
       {result ? (
         <>
           <ul className="flex flex-col gap-3 break-keep text-[13px] sm:text-sm text-foreground">
@@ -231,7 +234,7 @@ export default function InquiryPage() {
             onSubmit={handleSubmit}
             onChange={handleChange}
             noValidate
-            className="flex flex-col gap-6"
+            className="flex flex-col gap-10"
           >
             <div className="flex flex-col gap-2">
               <label className={labelClass} htmlFor="name">
@@ -248,7 +251,10 @@ export default function InquiryPage() {
 
             <div className="flex flex-col gap-2">
               <label className={labelClass} htmlFor="contact">
-                연락처 (전화번호 / 이메일 / 인스타그램)
+                연락처{" "}
+                <span className={labelHintClass}>
+                  (전화번호 / 이메일 / 인스타그램)
+                </span>
               </label>
               <input
                 id="contact"
@@ -384,14 +390,14 @@ export default function InquiryPage() {
                         name="options"
                         value={option.id}
                         disabled={!available}
-                        className="mt-1.5 accent-foreground"
+                        className="mt-1 accent-foreground"
                       />
                       <span className="flex flex-col">
                         {/* Fixed-width columns keep the prices right-aligned
                             with each other, a step away from the names. */}
                         <span className="flex items-baseline gap-4">
                           <span className="w-36">{option.name}</span>
-                          <span className="w-28 text-right text-sm text-foreground/75 tabular-nums">
+                          <span className="w-28 text-right text-[13px] sm:text-sm text-foreground/75 tabular-nums">
                             + {won(option.price)}
                           </span>
                         </span>
@@ -451,7 +457,9 @@ export default function InquiryPage() {
 
               {drinkOrder === "yes" && (
                 <div className="mt-2 flex flex-col gap-3">
-                  <span className={labelClass}>희망 수령 시간</span>
+                  <span className="text-sm sm:text-[15px] font-semibold text-foreground">
+                    희망 수령 시간
+                  </span>
                   <div className="flex flex-wrap gap-x-6 gap-y-2">
                     {["오전 촬영 시작 시", "점심", "둘 다"].map((time) => (
                       <label key={time} className={optionClass}>
@@ -481,7 +489,8 @@ export default function InquiryPage() {
 
             <div className="flex flex-col gap-2">
               <label className={labelClass} htmlFor="message">
-                촬영 정보 (촬영 종류, 궁금한 점)
+                촬영 정보{" "}
+                <span className={labelHintClass}>(촬영 종류, 궁금한 점)</span>
               </label>
               <textarea
                 id="message"
